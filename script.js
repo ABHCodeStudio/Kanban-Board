@@ -1,4 +1,3 @@
-
 'use strict';
 
 /* ---------- tiny DOM helpers ---------- */
@@ -25,6 +24,9 @@ const iso = (offset = 0) => {
   const d = new Date(); d.setDate(d.getDate() + offset);
   return d.toISOString().slice(0, 10);
 };
+
+/* CSS breakpoint ke saath sync rakhen: ≤640px par board stack hota hai */
+const STACKED_MQ = matchMedia('(max-width: 640px)');
 
 /* ---------- state ---------- */
 const KEY = 'kanban-board-v1';
@@ -63,6 +65,20 @@ function seed(){
   return { columns, cards };
 }
 
+/* ---------- footer stats ---------- */
+function updateFooter(){
+  const total   = state.columns.reduce((n, c) => n + c.cardIds.length, 0);
+  const lastCol = state.columns[state.columns.length - 1];
+  const done    = lastCol ? lastCol.cardIds.length : 0;
+  const today   = iso(0);
+  const overdue = Object.values(state.cards).filter(c => c.due && c.due < today).length;
+
+  $('#statCards').textContent   = total;
+  $('#statDone').textContent    = done;
+  $('#statOverdue').textContent = overdue;
+  $('#statOverdueWrap').classList.toggle('alert', overdue > 0);
+}
+
 /* ---------- rendering ---------- */
 const board = $('#board');
 let query = '';
@@ -74,6 +90,7 @@ function render(){
   state.columns.forEach(col => board.append(columnEl(col)));
   board.append(h('button', { class: 'column-add', text: '+ Add column', onclick: addColumn }));
   applyFilter();
+  updateFooter();
 }
 
 function columnEl(col){
@@ -240,7 +257,7 @@ function addColumn(){
   const col = { id: uid(), title: 'New column', cardIds: [] };
   state.columns.push(col);
   save(); render();
-  board.scrollLeft = board.scrollWidth;
+  if (!STACKED_MQ.matches) board.scrollLeft = board.scrollWidth; // sirf horizontal mode me
   const t = board.querySelector(`[data-col="${col.id}"] .col-title`);
   if (t) startTitleEdit(col, t);
 }
@@ -348,19 +365,23 @@ function cardsIn(list){
   return [...list.children].filter(c => c.classList.contains('card') && c !== drag.card);
 }
 
-function columnAt(x){
+/* Pointer ke sabse kareeb wala column — X aur Y dono check karta hai,
+   isliye HORIZONTAL aur STACKED dono layouts me kaam karta hai */
+function columnAt(x, y){
   let best = null, bestDist = Infinity;
   for (const colEl of $$('.column', board)){
     const r = colEl.getBoundingClientRect();
-    if (x >= r.left && x <= r.right) return colEl;
-    const d = Math.min(Math.abs(x - r.left), Math.abs(x - r.right));
+    if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return colEl;
+    const dx = x < r.left ? r.left - x : (x > r.right ? x - r.right : 0);
+    const dy = y < r.top ? r.top - y : (y > r.bottom ? y - r.bottom : 0);
+    const d = dx*dx + dy*dy;
     if (d < bestDist){ bestDist = d; best = colEl; }
   }
   return best;
 }
 
 function placePlaceholder(){
-  const colEl = columnAt(drag.lastX);
+  const colEl = columnAt(drag.lastX, drag.lastY);
   if (!colEl) return;
   if (drag.hoverCol && drag.hoverCol !== colEl) drag.hoverCol.classList.remove('drag-over');
   drag.hoverCol = colEl;
@@ -410,22 +431,31 @@ function endDrag(){
   render();
 }
 
-/* edge auto-scroll while dragging (board + inner column list) */
+/* edge auto-scroll while dragging — dono layouts handle:
+   - Horizontal mode: board left/right scroll + column list up/down scroll
+   - Stacked mode (mobile): page up/down scroll */
 (function tick(){
   if (drag && drag.started){
-    const b = board.getBoundingClientRect(), m = 56;
-    if (drag.lastX < b.left + m) board.scrollLeft -= 12;
-    else if (drag.lastX > b.right - m) board.scrollLeft += 12;
-
-    const colEl = columnAt(drag.lastX);
-    if (colEl){
-      const l = colEl.querySelector('.cards');
-      const r = l.getBoundingClientRect();
-      if (drag.lastY > r.top && drag.lastY < r.bottom){
-        if (drag.lastY < r.top + 40) l.scrollTop -= 10;
-        else if (drag.lastY > r.bottom - 40) l.scrollTop += 10;
+    let scrolled = false;
+    if (STACKED_MQ.matches){
+      const m = 60;
+      if (drag.lastY < m){ window.scrollBy(0, -14); scrolled = true; }
+      else if (drag.lastY > innerHeight - m){ window.scrollBy(0, 14); scrolled = true; }
+    } else {
+      const b = board.getBoundingClientRect(), m = 56;
+      if (drag.lastX < b.left + m){ board.scrollLeft -= 12; scrolled = true; }
+      else if (drag.lastX > b.right - m){ board.scrollLeft += 12; scrolled = true; }
+      const colEl = columnAt(drag.lastX, drag.lastY);
+      if (colEl){
+        const l = colEl.querySelector('.cards');
+        const r = l.getBoundingClientRect();
+        if (drag.lastY > r.top && drag.lastY < r.bottom){
+          if (drag.lastY < r.top + 40){ l.scrollTop -= 10; scrolled = true; }
+          else if (drag.lastY > r.bottom - 40){ l.scrollTop += 10; scrolled = true; }
+        }
       }
     }
+    if (scrolled) placePlaceholder(); // scroll ke baad rects badal jate hain → placeholder update
   }
   requestAnimationFrame(tick);
 })();

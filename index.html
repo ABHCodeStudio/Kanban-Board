@@ -24,6 +24,18 @@
 
     <main id="board" class="board" aria-label="Kanban board"></main>
 
+    <footer class="footer">
+        <div class="stats">
+            <span class="stat">🗂 <b id="statCards">0</b> cards</span>
+            <span class="stat">✅ <b id="statDone">0</b> done</span>
+            <span class="stat" id="statOverdueWrap">⏰ <b id="statOverdue">0</b> overdue</span>
+        </div>
+        <span class="footer-hint">💾 Data locally save hai · Mobile par columns stack hote hain · Touch par ⠿ handle se
+            drag karen</span>
+    </footer>
+
+    
+
     <div id="modal" class="modal-backdrop hidden">
         <form id="cardForm" class="modal">
             <h2 id="modalHead">New card</h2>
@@ -56,8 +68,10 @@
             </div>
         </form>
     </div>
+    
 
-    <script src="script.js"></script>
+    <script src="script.js" defer></script>
+
 </body>
 
 </html>
