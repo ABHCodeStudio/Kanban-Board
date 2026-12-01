@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <title>Kanban Board</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header class="topbar">
+        <div class="brand"><span class="logo">▦</span> Kanban</div>
+        <input id="search" type="search" placeholder="Search cards…" aria-label="Search cards">
+        <div class="actions">
+            <button class="btn" id="exportBtn" title="Download board as JSON">Export</button>
+            <button class="btn" id="importBtn" title="Load board from JSON">Import</button>
+            <button class="icon-btn" id="themeBtn" title="Toggle theme">☀️</button>
+        </div>
+        <input type="file" id="importFile" accept="application/json">
+    </header>
+
+    <main id="board" class="board" aria-label="Kanban board"></main>
+
+    <div id="modal" class="modal-backdrop hidden">
+        <form id="cardForm" class="modal">
+            <h2 id="modalHead">New card</h2>
+            <label for="fTitle">Title</label>
+            <input id="fTitle" required maxlength="200" placeholder="What needs to be done?">
+            <label for="fDesc">Description</label>
+            <textarea id="fDesc" maxlength="2000" placeholder="Optional details…"></textarea>
+            <div class="row">
+                <div>
+                    <label for="fPriority">Priority</label>
+                    <select id="fPriority">
+                        <option value="none">None</option>
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="fDue">Due date</label>
+                    <input id="fDue" type="date">
+                </div>
+            </div>
+            <label for="fTags">Tags</label>
+            <input id="fTags" placeholder="design, frontend, urgent">
+            <div class="modal-actions">
+                <button type="button" class="btn danger" id="deleteCard">Delete</button>
+                <span class="spacer"></span>
+                <button type="button" class="btn" id="cancelCard">Cancel</button>
+                <button type="submit" class="btn">Save</button>
+            </div>
+        </form>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
